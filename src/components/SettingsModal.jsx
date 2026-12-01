@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   IonModal,
   IonHeader,
@@ -19,9 +19,42 @@ import {
   helpCircleOutline
 } from 'ionicons/icons';
 import { useApp } from './AppContext';
+import { getNotificationPermission, requestNotificationPermission } from '../services/notifications';
 
 export const SettingsModal = ({ isOpen, onClose }) => {
   const { settings, updateSettings, showToast } = useApp();
+  const [notifGranted, setNotifGranted] = useState(false);
+  const [notifRequesting, setNotifRequesting] = useState(false);
+
+  // Toggle notifikasi hanya tampil aktif kalau izin dari sistem sudah diberikan
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    getNotificationPermission().then((status) => {
+      if (!cancelled) setNotifGranted(status === 'granted');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
+
+  const handleNotificationToggle = async (e) => {
+    if (!e.detail.checked) {
+      updateSettings({ pushNotifications: false });
+      return;
+    }
+
+    setNotifRequesting(true);
+    const granted = await requestNotificationPermission();
+    setNotifGranted(granted);
+    setNotifRequesting(false);
+
+    if (granted) {
+      updateSettings({ pushNotifications: true });
+    } else {
+      showToast('Notification permission denied. Enable it in your app settings.', 'danger');
+    }
+  };
 
   return (
     <IonModal isOpen={isOpen} onDidDismiss={onClose}>
@@ -80,8 +113,9 @@ export const SettingsModal = ({ isOpen, onClose }) => {
               </div>
               <IonToggle
                 color="warning"
-                checked={settings.pushNotifications}
-                onIonChange={(e) => updateSettings({ pushNotifications: e.detail.checked })}
+                checked={notifRequesting || (settings.pushNotifications && notifGranted)}
+                disabled={notifRequesting}
+                onIonChange={handleNotificationToggle}
               />
             </div>
 

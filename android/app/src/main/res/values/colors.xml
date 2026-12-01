@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Warna krem Cookpedia, dipakai di belakang status bar -->
+    <color name="cookpediaBackground">#FFF8F0</color>
+</resources>
